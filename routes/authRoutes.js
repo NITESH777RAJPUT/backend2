@@ -34,7 +34,7 @@ router.get(
   "/google/callback",
   passport.authenticate("google", {
     session: false,
-    failureRedirect: "http://localhost:5173/"
+    failureRedirect: "https://help-x-xi.vercel.app/"
   }),
   (req, res) => {
 
@@ -52,9 +52,9 @@ router.get(
     const name = encodeURIComponent(user.name);
     const email = encodeURIComponent(user.email);
 
-    // Redirect to frontend
+    // Redirect to frontend (🔥 FIXED)
     res.redirect(
-      `http://localhost:5173/google-success?token=${token}&id=${id}&name=${name}&email=${email}`
+      `https://help-x-xi.vercel.app/google-success?token=${token}&id=${id}&name=${name}&email=${email}`
     );
 
   }
