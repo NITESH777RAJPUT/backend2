@@ -19,8 +19,6 @@ const adminRoutes = require("./routes/adminRoutes");
 
 // ---------------- MODELS ----------------
 const Message = require("./models/Message");
-
-// 🔥 NEW (AUTO RELEASE)
 const Task = require("./models/Task");
 const User = require("./models/User");
 
@@ -40,8 +38,27 @@ connectDB();
 
 const app = express();
 
+// ================= CORS CONFIG (🔥 IMPORTANT) =================
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://help-x-xi.vercel.app"
+];
+
+app.use(cors({
+  origin: function (origin, callback) {
+    // allow requests with no origin (mobile apps / postman)
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    } else {
+      return callback(new Error("CORS not allowed"));
+    }
+  },
+  credentials: true
+}));
+
 // ---------------- MIDDLEWARE ----------------
-app.use(cors());
 app.use(express.json());
 app.use(passport.initialize());
 
@@ -54,8 +71,6 @@ app.use("/api/users", userRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/withdraw", withdrawRoutes);
 app.use("/api/dashboard", dashboardRoutes);
-
-// 🔥 ADMIN ROUTE (IMPORTANT)
 app.use("/api/admin", adminRoutes);
 
 // ---------------- HEALTH CHECK ----------------
@@ -68,8 +83,9 @@ const server = http.createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: "*",
-    methods: ["GET", "POST"]
+    origin: allowedOrigins,
+    methods: ["GET", "POST"],
+    credentials: true
   }
 });
 
@@ -77,16 +93,13 @@ io.on("connection", (socket) => {
 
   console.log("User connected:", socket.id);
 
-  // Join room
   socket.on("join_room", (room) => {
     socket.join(room);
     console.log(`User ${socket.id} joined room: ${room}`);
   });
 
-  // Send message
   socket.on("send_message", async (data) => {
     try {
-
       const { room, senderId, text } = data;
 
       if (!room || !senderId || !text) return;
@@ -113,7 +126,7 @@ io.on("connection", (socket) => {
 });
 
 
-// ================= AUTO PAYMENT RELEASE (🔥 ADDED, NOTHING REMOVED) =================
+// ================= AUTO PAYMENT RELEASE =================
 cron.schedule("*/10 * * * *", async () => {
   try {
 
@@ -131,11 +144,9 @@ cron.schedule("*/10 * * * *", async () => {
       const diffHours =
         (new Date() - task.completedAt) / (1000 * 60 * 60);
 
-      // ⏳ 2 HOURS AUTO RELEASE
       if (diffHours >= 2) {
 
         const helper = await User.findById(task.helper);
-
         if (!helper) continue;
 
         helper.wallet = (helper.wallet || 0) + task.payment;
